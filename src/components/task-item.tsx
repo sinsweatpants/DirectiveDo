@@ -14,6 +14,7 @@ import {
   LoaderCircle,
   Pencil,
   Info,
+  Clipboard,
 } from 'lucide-react';
 import {
   Tooltip,
@@ -92,6 +93,14 @@ export default function TaskItem({ task, onUpdate, onDelete }: TaskItemProps) {
     }
   };
 
+  const handleCopy = () => {
+    navigator.clipboard.writeText(task.text);
+    toast({
+      title: 'Copied to clipboard!',
+      description: 'The task text has been copied.',
+    });
+  };
+
   return (
     <TooltipProvider>
       <div className="bg-card p-4 rounded-lg border shadow-sm transition-all duration-300 hover:shadow-md fade-in-up">
@@ -143,6 +152,15 @@ export default function TaskItem({ task, onUpdate, onDelete }: TaskItemProps) {
                 <Pencil className="w-4 h-4" />
               </Button>
             )}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={handleCopy}
+              aria-label="Copy task text"
+            >
+              <Clipboard className="w-4 h-4" />
+            </Button>
             <Button
               variant="ghost"
               size="icon"
