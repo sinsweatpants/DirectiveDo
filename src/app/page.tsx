@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useId } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,15 +13,12 @@ import Logo from '@/components/logo';
 
 // A simple client-side only UUID generator
 const generateUUID = () => {
+  // This function should only be called on the client side
   if (typeof window !== 'undefined' && window.crypto) {
     return window.crypto.randomUUID();
   }
-  // Fallback for environments where crypto is not available
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-    const r = (Math.random() * 16) | 0,
-      v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
+  // This should not be reached in a client-side context
+  return '';
 };
 
 export default function DirectiveDoPage() {
@@ -29,10 +26,10 @@ export default function DirectiveDoPage() {
   const [directive, setDirective] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const [uuid, setUuid] = useState('');
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setUuid(generateUUID());
+    setIsClient(true);
   }, []);
 
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -88,6 +85,10 @@ export default function DirectiveDoPage() {
       description: 'The entire task list has been copied to your clipboard.',
     });
   };
+
+  if (!isClient) {
+    return null; // Or a loading spinner
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background font-body">
