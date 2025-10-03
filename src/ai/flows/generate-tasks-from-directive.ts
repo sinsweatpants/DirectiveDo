@@ -9,19 +9,8 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-
-const GenerateTasksInputSchema = z.object({
-  directive: z.string().describe('A free-form directive to generate tasks from.'),
-});
-export type GenerateTasksInput = z.infer<typeof GenerateTasksInputSchema>;
-
-const GenerateTasksOutputSchema = z.object({
-  tasks: z
-    .array(z.string())
-    .describe('An array of organized to-do tasks generated from the directive.'),
-});
-export type GenerateTasksOutput = z.infer<typeof GenerateTasksOutputSchema>;
+import { GenerateTasksInputSchema, GenerateTasksOutputSchema } from '@/lib/schemas';
+import type { GenerateTasksInput, GenerateTasksOutput } from '@/lib/schemas';
 
 export async function generateTasksFromDirective(
   input: GenerateTasksInput
@@ -33,11 +22,10 @@ const generateTasksPrompt = ai.definePrompt({
   name: 'generateTasksPrompt',
   input: {schema: GenerateTasksInputSchema},
   output: {schema: GenerateTasksOutputSchema},
-  prompt: `You are a task management expert. Your job is to take a user's free-form directive and turn it into a list of actionable tasks.
-
-Directive: {{{directive}}}
-
-Tasks:`,
+  prompt: `You are an expert project planning assistant. Your task is to convert the following directive into a detailed action plan in JSON format.
+The plan must contain a main title, multiple phases, and each phase must contain a list of subtasks.
+Each subtask must have a unique ID, a text description, and a 'completed' status, which should be initially set to false.
+The directive is: '{{{directive}}}'`,
 });
 
 const generateTasksFromDirectiveFlow = ai.defineFlow(

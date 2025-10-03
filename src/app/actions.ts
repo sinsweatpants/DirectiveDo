@@ -1,24 +1,14 @@
 'use server';
 
-import {
-  generateTasksFromDirective,
-  GenerateTasksInput,
-} from '@/ai/flows/generate-tasks-from-directive';
+import { generateTasksFromDirective } from '@/ai/flows/generate-tasks-from-directive';
 import {
   assessTaskCompletion,
-  AssessTaskCompletionInput,
 } from '@/ai/flows/assess-task-completion';
-import { z } from 'zod';
-
-const GenerateTasksActionSchema = z.object({
-  directive: z
-    .string()
-    .min(10, { message: 'Please provide a more detailed directive.' }),
-});
+import { GenerateTasksActionSchema, type GenerateTasksOutput } from '@/lib/schemas';
 
 export async function handleGenerateTasks(
   directive: string
-): Promise<{ tasks?: string[]; error?: string }> {
+): Promise<{ plan?: GenerateTasksOutput; error?: string }> {
   const validation = GenerateTasksActionSchema.safeParse({ directive });
   if (!validation.success) {
     return { error: validation.error.errors[0].message };
@@ -26,7 +16,7 @@ export async function handleGenerateTasks(
 
   try {
     const result = await generateTasksFromDirective(validation.data);
-    return { tasks: result.tasks };
+    return { plan: result };
   } catch (e) {
     console.error(e);
     return { error: 'Failed to generate tasks. Please try again later.' };

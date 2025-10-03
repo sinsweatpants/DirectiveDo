@@ -1,15 +1,28 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { Fragment, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { handleGenerateTasks } from '@/app/actions';
-import type { Task } from '@/lib/types';
 import TaskItem from '@/components/task-item';
 import { Wand2, LoaderCircle, Clipboard } from 'lucide-react';
 import Logo from '@/components/logo';
+
+interface Subtask {
+  id: string;
+  text: string;
+  originalText: string;
+  isCompleted: boolean;
+  assessment?: string;
+  isAssessing?: boolean;
+}
+
+interface Phase {
+  phaseTitle: string;
+  subtasks: Subtask[];
+}
 
 // A simple client-side only UUID generator
 const generateUUID = () => {
@@ -22,7 +35,8 @@ const generateUUID = () => {
 };
 
 export default function DirectiveDoPage() {
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [planTitle, setPlanTitle] = useState('');
+  const [phases, setPhases] = useState<Phase[]>([]);
   const [directive, setDirective] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -35,7 +49,8 @@ export default function DirectiveDoPage() {
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
-    setTasks([]);
+    setPhases([]);
+    setPlanTitle('');
 
     const result = await handleGenerateTasks(directive);
 
@@ -45,14 +60,18 @@ export default function DirectiveDoPage() {
         title: 'Error',
         description: result.error,
       });
-    } else if (result.tasks) {
-      const newTasks: Task[] = result.tasks.map((taskText) => ({
-        id: generateUUID(),
-        text: taskText,
-        originalText: taskText,
-        isCompleted: false,
+    } else if (result.plan) {
+      setPlanTitle(result.plan.planTitle);
+      const newPhases = result.plan.phases.map(phase => ({
+        ...phase,
+        subtasks: phase.subtasks.map(subtask => ({
+          ...subtask,
+          originalText: subtask.text,
+          isCompleted: subtask.completed,
+          id: `${phase.phaseTitle}-${subtask.id}-${generateUUID()}`, // Create a more unique ID
+        })),
       }));
-      setTasks(newTasks);
+      setPhases(newPhases);
       toast({
         title: 'Success!',
         description: 'Your new tasks are ready.',
@@ -61,24 +80,39 @@ export default function DirectiveDoPage() {
     setIsLoading(false);
   };
 
-  const updateTask = (
-    id: string,
-    updatedTask: Partial<Omit<Task, 'id'>>
-  ) => {
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task.id === id ? { ...task, ...updatedTask } : task
-      )
+  const updateTask = (id: string, updatedTask: Partial<Subtask>) => {
+    setPhases(prevPhases =>
+      prevPhases.map(phase => ({
+        ...phase,
+        subtasks: phase.subtasks.map(subtask =>
+          subtask.id === id ? { ...subtask, ...updatedTask } : subtask
+        ),
+      }))
     );
   };
 
   const deleteTask = (id: string) => {
-    setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
+    setPhases(prevPhases =>
+      prevPhases.map(phase => ({
+        ...phase,
+        subtasks: phase.subtasks.filter(subtask => subtask.id !== id),
+      }))
+    );
   };
 
   const handleCopyAllTasks = () => {
-    if (tasks.length === 0) return;
-    const allTasksText = tasks.map((task) => `- ${task.text}`).join('\n');
+    if (phases.length === 0) return;
+    let allTasksText = `${planTitle}\n\n`;
+    phases.forEach(phase => {
+      if (phase.subtasks.length > 0) {
+        allTasksText += `## ${phase.phaseTitle}\n`;
+        allTasksText +=
+          phase.subtasks
+            .map(task => `- [${task.isCompleted ? 'x' : ' '}] ${task.text}`)
+            .join('\n') + '\n\n';
+      }
+    });
+
     navigator.clipboard.writeText(allTasksText);
     toast({
       title: 'Copied all tasks!',
@@ -143,12 +177,14 @@ export default function DirectiveDoPage() {
 
           <section className="mt-12">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold font-headline">Your Tasks</h2>
+              <h2 className="text-2xl font-bold font-headline">
+                {planTitle || 'Your Tasks'}
+              </h2>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleCopyAllTasks}
-                disabled={tasks.length === 0}
+                disabled={phases.length === 0}
               >
                 <Clipboard className="mr-2 h-4 w-4" />
                 Copy All
@@ -158,16 +194,26 @@ export default function DirectiveDoPage() {
               <div className="flex justify-center items-center p-8">
                 <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
               </div>
-            ) : tasks.length > 0 ? (
+            ) : phases.length > 0 ? (
               <div className="space-y-3">
-                {tasks.map((task) => (
-                  <TaskItem
-                    key={task.id}
-                    task={task}
-                    onUpdate={updateTask}
-                    onDelete={deleteTask}
-                  />
-                ))}
+                {phases.map(
+                  (phase, phaseIndex) =>
+                    phase.subtasks.length > 0 && (
+                      <Fragment key={phaseIndex}>
+                        <h3 className="text-lg font-semibold mt-6 mb-2 font-headline">
+                          {phase.phaseTitle}
+                        </h3>
+                        {phase.subtasks.map(task => (
+                          <TaskItem
+                            key={task.id}
+                            task={task}
+                            onUpdate={updateTask}
+                            onDelete={deleteTask}
+                          />
+                        ))}
+                      </Fragment>
+                    )
+                )}
               </div>
             ) : (
               <div className="text-center py-10 px-4 border-2 border-dashed rounded-lg">
