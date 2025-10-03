@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,6 +10,19 @@ import type { Task } from '@/lib/types';
 import TaskItem from '@/components/task-item';
 import { Wand2, LoaderCircle } from 'lucide-react';
 import Logo from '@/components/logo';
+
+// A simple client-side only UUID generator
+const generateUUID = () => {
+  if (typeof window !== 'undefined' && window.crypto) {
+    return window.crypto.randomUUID();
+  }
+  // Basic fallback for environments without crypto.randomUUID
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+    const r = (Math.random() * 16) | 0,
+      v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+};
 
 export default function DirectiveDoPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -32,7 +45,7 @@ export default function DirectiveDoPage() {
       });
     } else if (result.tasks) {
       const newTasks: Task[] = result.tasks.map((taskText) => ({
-        id: crypto.randomUUID(),
+        id: generateUUID(),
         text: taskText,
         originalText: taskText,
         isCompleted: false,
