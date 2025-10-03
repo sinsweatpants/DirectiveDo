@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -8,16 +8,15 @@ import { useToast } from '@/hooks/use-toast';
 import { handleGenerateTasks } from '@/app/actions';
 import type { Task } from '@/lib/types';
 import TaskItem from '@/components/task-item';
-import { Wand2, LoaderCircle } from 'lucide-react';
+import { Wand2, LoaderCircle, Clipboard } from 'lucide-react';
 import Logo from '@/components/logo';
 
 // A simple client-side only UUID generator
 const generateUUID = () => {
-  // This check ensures window is defined, making it client-side safe.
   if (typeof window !== 'undefined' && window.crypto) {
     return window.crypto.randomUUID();
   }
-  // Basic fallback for non-browser environments or older browsers.
+  // Fallback for environments where crypto is not available
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
     const r = (Math.random() * 16) | 0,
       v = c === 'x' ? r : (r & 0x3) | 0x8;
@@ -30,6 +29,11 @@ export default function DirectiveDoPage() {
   const [directive, setDirective] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const [uuid, setUuid] = useState('');
+
+  useEffect(() => {
+    setUuid(generateUUID());
+  }, []);
 
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -73,6 +77,16 @@ export default function DirectiveDoPage() {
 
   const deleteTask = (id: string) => {
     setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
+  };
+
+  const handleCopyAllTasks = () => {
+    if (tasks.length === 0) return;
+    const allTasksText = tasks.map((task) => `- ${task.text}`).join('\n');
+    navigator.clipboard.writeText(allTasksText);
+    toast({
+      title: 'Copied all tasks!',
+      description: 'The entire task list has been copied to your clipboard.',
+    });
   };
 
   return (
@@ -127,7 +141,18 @@ export default function DirectiveDoPage() {
           </Card>
 
           <section className="mt-12">
-            <h2 className="text-2xl font-bold font-headline mb-6">Your Tasks</h2>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold font-headline">Your Tasks</h2>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCopyAllTasks}
+                disabled={tasks.length === 0}
+              >
+                <Clipboard className="mr-2 h-4 w-4" />
+                Copy All
+              </Button>
+            </div>
             {isLoading ? (
               <div className="flex justify-center items-center p-8">
                 <LoaderCircle className="w-8 h-8 animate-spin text-primary" />
