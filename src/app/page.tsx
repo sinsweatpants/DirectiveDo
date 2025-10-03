@@ -13,10 +13,11 @@ import Logo from '@/components/logo';
 
 // A simple client-side only UUID generator
 const generateUUID = () => {
+  // This check ensures window is defined, making it client-side safe.
   if (typeof window !== 'undefined' && window.crypto) {
     return window.crypto.randomUUID();
   }
-  // Basic fallback for environments without crypto.randomUUID
+  // Basic fallback for non-browser environments or older browsers.
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
     const r = (Math.random() * 16) | 0,
       v = c === 'x' ? r : (r & 0x3) | 0x8;
